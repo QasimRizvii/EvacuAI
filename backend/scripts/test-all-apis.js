@@ -105,8 +105,8 @@ async function runApiTests() {
   console.log(`📊 Test Summary: ${passed} Passed, ${failed} Failed`);
   console.log(`==================================================\n`);
 
+  process.exitCode = failed > 0 ? 1 : 0;
   server.close();
-  process.exit(failed > 0 ? 1 : 0);
 }
 
 runApiTests();

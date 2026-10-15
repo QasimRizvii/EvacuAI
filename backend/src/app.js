@@ -11,6 +11,7 @@ const healthRoutes = require('./routes/health.routes');
 const buildingRoutes = require('./routes/building.routes');
 const hazardRoutes = require('./routes/hazard.routes');
 const evacuationRoutes = require('./routes/evacuation.routes');
+const floorplanRoutes = require('./routes/floorplan.routes');
 
 const errorHandler = require('./middleware/error.middleware');
 const { errorResponse } = require('./utils/response');
@@ -24,7 +25,7 @@ app.use(cors({
   credentials: true
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Mount API Routes
@@ -32,6 +33,7 @@ app.use('/api/health', healthRoutes);
 app.use('/api', buildingRoutes);
 app.use('/api/hazards', hazardRoutes);
 app.use('/api/evacuation', evacuationRoutes);
+app.use('/api/floorplan', floorplanRoutes);
 
 // 404 Route Handler
 app.use((req, res, next) => {

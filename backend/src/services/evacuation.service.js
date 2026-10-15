@@ -1,13 +1,24 @@
 /**
  * Evacuation Service
- * Core business logic for route calculation, algorithm selection, and risk assessment.
+ * 
+ * Orchestration layer for building evacuation routing.
+ * Translates backend data models into AI requests, coordinates with the
+ * Python AI Evacuation Service, and normalizes rich 3D waypoints for frontend clients.
  */
+
 const store = require('../data/store');
+const aiService = require('./ai.service');
+const {
+  mapBuildingToAiBuilding,
+  mapHazardsToAiHazards,
+  mapOccupancyToAiOccupancy
+} = require('./ai-building.mapper');
 const graphService = require('./graph.service');
 const { findDijkstraRoute } = require('../algorithms/dijkstra');
 const { findAStarRoute } = require('../algorithms/a-star');
 const { evaluateRouteRisk } = require('../algorithms/route-risk');
 const Hazard = require('../models/hazard.model');
+const logger = require('../utils/logger');
 
 class EvacuationService {
   /**
@@ -16,11 +27,12 @@ class EvacuationService {
    * @param {object} params
    * @param {string} params.buildingId
    * @param {string} params.startNodeId
-   * @param {string} [params.algorithm='dijkstra']
+   * @param {string} [params.algorithm='astar']
    * @param {Array<object>} [params.hazards] - Optional transient hazards array
-   * @returns {object} Evacuation route details
+   * @param {Array<object>} [params.occupancy] - Optional crowd occupancy data
+   * @returns {Promise<object>} Evacuation route details with 3D waypoints
    */
-  calculateRoute({ buildingId, startNodeId, algorithm = 'dijkstra', hazards = null }) {
+  async calculateRoute({ buildingId, startNodeId, algorithm = 'astar', hazards = null, occupancy = [] }) {
     // 1. Verify building exists
     const building = store.getBuildingById(buildingId);
     if (!building) {
@@ -66,16 +78,97 @@ class EvacuationService {
 
     const candidateExitNodeIds = buildingExits.map(x => x.nodeId);
 
-    // 5. Build dynamic navigation graph
+    // Normalize algorithm name
+    const normAlgo = (String(algorithm).toLowerCase() === 'dijkstra') ? 'dijkstra' : 'astar';
+    const useAi = process.env.USE_AI_SERVICE !== 'false';
+
+    // 5. Attempt Python AI Service Execution
+    if (useAi) {
+      try {
+        const aiBuildingData = mapBuildingToAiBuilding(buildingId);
+        const aiHazardsData = mapHazardsToAiHazards(activeHazardsList);
+        const aiOccupancyData = mapOccupancyToAiOccupancy(occupancy);
+
+        const aiResponse = await aiService.calculateEvacuationRoute({
+          building: aiBuildingData,
+          startNode: startNodeId,
+          exits: candidateExitNodeIds,
+          hazards: aiHazardsData,
+          occupancy: aiOccupancyData,
+          algorithm: normAlgo
+        });
+
+        if (aiResponse && aiResponse.success && aiResponse.recommendedRoute) {
+          const recRoute = aiResponse.recommendedRoute;
+          const matchingExit = buildingExits.find(x => x.nodeId === aiResponse.selectedExit || x.nodeId === recRoute.exitNode);
+
+          // Map risk score to qualitative string for backward compatibility
+          let riskLabel = 'low';
+          if (recRoute.riskScore > 0.6) riskLabel = 'high';
+          else if (recRoute.riskScore > 0.3) riskLabel = 'medium';
+
+          // Build detailed backward-compatible node list
+          const detailedRoute = recRoute.nodes.map(nodeId => {
+            const nodeObj = store.getNodeById(nodeId);
+            return {
+              nodeId: nodeObj ? nodeObj.id : nodeId,
+              floorId: nodeObj ? nodeObj.floorId : null,
+              type: nodeObj ? nodeObj.type : 'room',
+              name: nodeObj ? nodeObj.name : nodeId,
+              x: nodeObj ? nodeObj.x : 0,
+              y: nodeObj ? nodeObj.y : 0,
+              z: nodeObj ? nodeObj.z : 0
+            };
+          });
+
+          return {
+            route: detailedRoute,
+            nodeIds: recRoute.nodes,
+            distance: recRoute.distance,
+            estimatedTime: Math.round((recRoute.distance / 1.3) * 10) / 10,
+            risk: riskLabel,
+            exit: matchingExit ? matchingExit.id : (aiResponse.selectedExit || recRoute.exitNode),
+            exitNodeId: aiResponse.selectedExit || recRoute.exitNode,
+            algorithm: normAlgo === 'astar' ? 'a-star' : 'dijkstra',
+            // Rich AI extensions for 3D digital twin
+            aiPowered: true,
+            waypoints: recRoute.waypoints || [],
+            steps: recRoute.steps || [],
+            cost: recRoute.cost,
+            riskScore: recRoute.riskScore,
+            hazardsAvoided: recRoute.hazardsAvoided || [],
+            reason: aiResponse.reason,
+            alternativeRoutes: aiResponse.alternativeRoutes || []
+          };
+        }
+
+        // If AI explicitly returned no route
+        const err = new Error(aiResponse?.error?.message || 'No safe evacuation route is available');
+        err.statusCode = 404;
+        err.code = 'ROUTE_NOT_FOUND';
+        throw err;
+      } catch (aiErr) {
+        // If it's a specific route not found or validation error, re-throw immediately
+        if (aiErr.code === 'ROUTE_NOT_FOUND' || aiErr.code === 'INVALID_START_NODE') {
+          throw aiErr;
+        }
+
+        const allowFallback = process.env.USE_LOCAL_FALLBACK === 'true';
+        if (!allowFallback) {
+          logger.error(`[EvacuationService] AI routing failed: ${aiErr.message}`);
+          throw aiErr;
+        }
+
+        logger.warn(`[EvacuationService] AI service unavailable (${aiErr.message}), falling back to local JS algorithms.`);
+      }
+    }
+
+    // 6. Local Fallback Routing (Only when explicitly enabled or AI is disabled)
+    logger.info(`[EvacuationService] Running local graph algorithm: ${normAlgo}`);
     const { nodesMap, adjacencyList } = graphService.buildGraph(buildingId, activeHazardsList);
 
-    // 6. Execute requested algorithm
-    const normAlgo = String(algorithm).toLowerCase() === 'a-star' || String(algorithm).toLowerCase() === 'astar' 
-      ? 'a-star' 
-      : 'dijkstra';
-
     let result = null;
-    if (normAlgo === 'a-star') {
+    if (normAlgo === 'astar') {
       result = findAStarRoute(adjacencyList, nodesMap, startNodeId, candidateExitNodeIds);
     } else {
       result = findDijkstraRoute(adjacencyList, nodesMap, startNodeId, candidateExitNodeIds);
@@ -88,7 +181,6 @@ class EvacuationService {
       throw err;
     }
 
-    // 7. Format rich output for 3D visualization
     const detailedRoute = result.path.map(nodeId => {
       const nodeObj = store.getNodeById(nodeId);
       return {
@@ -113,15 +205,16 @@ class EvacuationService {
       risk: riskLevel,
       exit: matchingExit ? matchingExit.id : null,
       exitNodeId: result.exitNodeId,
-      algorithm: normAlgo
+      algorithm: normAlgo === 'astar' ? 'a-star' : 'dijkstra',
+      aiPowered: false
     };
   }
 
   /**
    * Recalculates route using latest stored hazard state
    */
-  recalculateRoute(params) {
-    return this.calculateRoute({ ...params, hazards: null });
+  async recalculateRoute(params) {
+    return await this.calculateRoute({ ...params, hazards: null });
   }
 }
 

@@ -1,6 +1,30 @@
 # EvacuAI Backend API
 
-An intelligent building evacuation system backend built with **Node.js** and **Express.js**. EvacuAI models multi-floor building layouts as navigable graphs, dynamically integrates hazard/blockage data, and calculates optimal, safe evacuation routes to the best available building exits using **Dijkstra** and **A*** pathfinding algorithms.
+An intelligent emergency evacuation system gateway built with **Node.js** and **Express.js**, seamlessly integrated with the high-performance **Python AI Service** (FastAPI, Graph Engine, $A^*$, Dijkstra, 3D spatial risk scoring, and Floorplan AI).
+
+---
+
+## Architecture: Express Gateway + Python AI Engine
+
+```text
+                    CLIENT / FRONTEND (Three.js / Web)
+                                  |
+                                  ▼
+                     EXPRESS BACKEND (Port 5000)
+                     ├── Controllers (Evacuation, Buildings, Floorplan, Hazards)
+                     ├── In-Memory Repository & Storage
+                     ├── ai-building.mapper.js
+                     └── ai.service.js (HTTP Client)
+                                  |
+                                  | Internal HTTP / JSON
+                                  ▼
+                   PYTHON AI SERVICE (Port 8000)
+                   ├── FastAPI Service
+                   ├── Floorplan → BuildingData Pipeline
+                   ├── 3D Spatial BuildingGraph Builder
+                   ├── Hazard Diffusion & Dynamic Risk Scorer
+                   └── A* / Dijkstra Pathfinding Engines
+```
 
 ---
 
@@ -11,24 +35,16 @@ An intelligent building evacuation system backend built with **Node.js** and **E
 - [Project Architecture](#project-architecture)
 - [Directory Structure](#directory-structure)
 - [Environment Configuration](#environment-configuration)
-- [Installation & Setup](#installation--setup)
-- [Running the Server](#running-the-server)
-- [Data Models](#data-models)
-- [Graph Engine & Evacuation Algorithms](#graph-engine--evacuation-algorithms)
-  - [Cost Model](#cost-model)
-  - [Dijkstra Algorithm](#dijkstra-algorithm)
-  - [A* Algorithm](#a-algorithm)
-  - [Route Risk Assessment](#route-risk-assessment)
+- [Running the Services](#running-the-services)
 - [REST API Documentation](#rest-api-documentation)
   - [Health API](#health-api)
   - [Buildings API](#buildings-api)
   - [Floors API](#floors-api)
   - [Hazards API](#hazards-api)
   - [Evacuation API](#evacuation-api)
-- [Standardized API Response Format](#standardized-api-response-format)
-- [Error Handling](#error-handling)
+  - [Floorplan API](#floorplan-api)
 - [Testing](#testing)
-- [3D Frontend Integration Guide](#3d-frontend-integration-guide)
+
 
 ---
 

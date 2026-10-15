@@ -1,0 +1,1 @@
+"""Floorplan test fixtures."""
