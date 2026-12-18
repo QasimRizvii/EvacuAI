@@ -32,6 +32,7 @@ interface BuildingScene3DProps {
   autoRotate?: boolean;
   focusFloorOnly?: boolean;
   activeStepIndex?: number;
+  forceDark?: boolean;
 }
 
 class CanvasErrorBoundary extends Component<
@@ -826,7 +827,7 @@ function BuildingInner(props: BuildingScene3DProps & { isDark: boolean }) {
 
 export function BuildingScene3D(props: BuildingScene3DProps) {
   const { theme } = useTheme();
-  const isDark = theme === 'dark';
+  const isDark = props.forceDark ?? theme === 'dark';
 
   const fallbackUI = (
     <div
