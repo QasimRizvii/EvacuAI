@@ -1,0 +1,14 @@
+{
+  "name": "evacuai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "EvacuAI — AI-Powered Fire Detection & 3D Emergency Evacuation Platform",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+    "test:frontend": "npm --prefix frontend run test:routing",
+    "dev:backend": "npm --prefix backend run dev",
+    "test:backend": "npm --prefix backend test"
+  }
+}
