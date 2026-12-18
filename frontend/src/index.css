@@ -46,7 +46,7 @@
   }
 
   .glass-panel-dark {
-    @apply rounded-2xl border border-white/10 bg-[#08101c]/82 backdrop-blur-xl;
+    @apply rounded-2xl border border-white/10 bg-[#08101c]/80 backdrop-blur-xl;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
   }
 

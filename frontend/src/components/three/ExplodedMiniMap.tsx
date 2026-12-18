@@ -19,7 +19,7 @@ export function ExplodedMiniMap({
   const sorted = [...floors].sort((a, b) => b.level - a.level);
 
   return (
-    <div className="rounded-2xl border border-white/15 bg-[#070f1c]/82 p-3 backdrop-blur-xl shadow-glass">
+    <div className="rounded-2xl border border-white/15 bg-[#070f1c]/80 p-3 backdrop-blur-xl shadow-glass">
       <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
         Floor Stack
       </div>

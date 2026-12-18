@@ -32,37 +32,37 @@ const FEATURES = [
     icon: Flame,
     title: 'Real-Time Fire Alerts',
     desc: 'Instant alerts for heat spikes, open flame, and smoke levels from building sensors.',
-    tint: 'bg-red-500/12 text-red-500 dark:bg-red-500/15 dark:text-red-400',
+    tint: 'bg-red-500/10 text-red-500 dark:bg-red-500/15 dark:text-red-400',
   },
   {
     icon: Route,
     title: 'AI Optimized Safe Routes',
     desc: 'A* and Dijkstra graph engines avoid fire, dense smoke, congestion, and blocked paths.',
-    tint: 'bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/15 dark:text-brand-emerald',
+    tint: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-brand-emerald',
   },
   {
     icon: Box,
     title: '3D Building Visualization',
     desc: 'Interactive multi-floor React Three Fiber model with inspectable rooms and corridors.',
-    tint: 'bg-blue-500/12 text-blue-600 dark:bg-blue-500/15 dark:text-sky-400',
+    tint: 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-sky-400',
   },
   {
     icon: Layers,
     title: 'Multi-Floor Navigation',
     desc: 'Guides occupants safely across staircases and fire escapes from Basement to Rooftop.',
-    tint: 'bg-purple-500/12 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400',
+    tint: 'bg-purple-500/10 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400',
   },
   {
     icon: Volume2,
     title: 'Voice and Visual Guidance',
     desc: 'Step-by-step directional arrows plus Web Speech voice instructions during emergencies.',
-    tint: 'bg-amber-500/12 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+    tint: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
   },
   {
     icon: Accessibility,
     title: 'Accessibility Support',
     desc: 'Mobility-aware routing excludes stairs and highlights refuge bays and accessible ramps.',
-    tint: 'bg-cyan-500/12 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400',
+    tint: 'bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400',
   },
 ];
 
@@ -155,7 +155,7 @@ export function HomePage() {
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute right-0 top-0 h-[520px] w-[520px] rounded-full bg-cyan-500/12 blur-[140px]"
+          className="pointer-events-none absolute right-0 top-0 h-[520px] w-[520px] rounded-full bg-cyan-500/10 blur-[140px]"
           aria-hidden="true"
         />
 
