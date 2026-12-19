@@ -6,9 +6,9 @@ export default {
     extend: {
       colors: {
         brand: {
-          emerald: '#16E088',
-          emeraldDark: '#10B981',
-          emeraldGlow: '#22F09A',
+          emerald: '#00E6A0',
+          emeraldDark: '#00B880',
+          emeraldGlow: '#2AF5B8',
           cyan: '#06B6D4',
           navy: '#060B12',
           panel: '#0B131E',

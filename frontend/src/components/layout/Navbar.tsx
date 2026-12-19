@@ -17,8 +17,8 @@ const NAV_ITEMS = [
   { label: 'Home', to: '/' },
   { label: 'Features', to: '/#features' },
   { label: '3D Demo', to: '/demo' },
-  { label: 'Solutions', to: '/buildings' },
-  { label: 'Live Nav', to: '/navigate' },
+  { label: 'Solutions', to: '/#solutions' },
+  { label: 'Pricing', to: '/#pricing' },
   { label: 'About', to: '/#about' },
   { label: 'Contact', to: '/#contact' },
 ];
@@ -222,6 +222,20 @@ export function Navbar() {
                 </NavLink>
               );
             })}
+            <NavLink
+              to="/buildings"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"
+            >
+              Buildings Directory
+            </NavLink>
+            <NavLink
+              to="/navigate"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/5"
+            >
+              Live Navigation
+            </NavLink>
             <NavLink
               to="/routes"
               onClick={() => setMobileOpen(false)}

@@ -9,10 +9,13 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronRight,
   Clock,
   CornerUpRight,
   Flame,
   Footprints,
+  GraduationCap,
+  Hospital,
   Layers,
   MapPin,
   Maximize2,
@@ -21,6 +24,7 @@ import {
   Send,
   Shield,
   ShieldCheck,
+  ShoppingBag,
   Users,
   Volume2,
   Wind,
@@ -28,7 +32,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEvacu } from '../context/EvacuContext';
-import { BuildingScene3D } from '../components/three/BuildingScene3D';
 import { FloorPlan2D } from '../components/three/FloorPlan2D';
 import type { FloorCode } from '../types/evacuation';
 
@@ -71,14 +74,107 @@ const FEATURES = [
   },
 ];
 
-const SHORT_FLOOR_CODES: FloorCode[] = ['3F', '2F', '1F', 'G', 'B1'];
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: 1,
+    title: 'Fire Detected',
+    desc: 'System receives real-time fire and smoke alerts.',
+    badge: 'bg-red-500 text-white',
+    img: '/assets/step-fire-sensor.jpg',
+    alt: 'Ceiling smoke detector glowing red with smoke wisps',
+  },
+  {
+    step: 2,
+    title: 'AI Analyzes Paths',
+    desc: 'Finds the safest and fastest routes.',
+    badge: 'bg-blue-600 text-white',
+    img: '/assets/step-ai-blueprint.jpg',
+    alt: 'Top-down dark floorplan showing hazard zone and AI graph paths',
+  },
+  {
+    step: 3,
+    title: 'You Get Guidance',
+    desc: 'Follow visual and audio directions.',
+    badge: 'bg-brand-emerald text-slate-950',
+    img: '/assets/corridor-nav.jpg',
+    alt: 'Corridor with glowing green floor arrows pointing to exit',
+  },
+  {
+    step: 4,
+    title: 'Reach Safety',
+    desc: 'Evacuate quickly and safely.',
+    badge: 'bg-purple-600 text-white',
+    img: '/assets/step-reach-safety.jpg',
+    alt: 'Occupant walking out through illuminated green exit doorway into daylight',
+  },
+];
+
+const SOLUTIONS = [
+  {
+    icon: GraduationCap,
+    title: 'Universities & Schools',
+    desc: 'Multi-floor classroom and laboratory evacuation maps with stairwell load balancing.',
+  },
+  {
+    icon: Building2,
+    title: 'Corporate Offices',
+    desc: 'Floor-by-floor digital twins supporting emergency wardens and fire drill rehearsals.',
+  },
+  {
+    icon: Hospital,
+    title: 'Hospitals & Clinics',
+    desc: 'Accessibility-aware routing highlighting stair-free refuge zones and wide corridors.',
+  },
+  {
+    icon: ShoppingBag,
+    title: 'Malls & Transit Hubs',
+    desc: 'Clear dynamic exit signposting that routes crowds away from smoke and bottlenecks.',
+  },
+];
+
+const PRICING_TIERS = [
+  {
+    name: 'Research Prototype',
+    price: 'Free',
+    note: 'Academic & demo use',
+    features: ['Single multi-floor digital twin', 'Simulated fire & smoke alerts', 'A* & Dijkstra routing engine', 'Web-based 2D/3D viewer'],
+    cta: 'Open 3D Demo',
+    to: '/demo',
+    featured: false,
+  },
+  {
+    name: 'Campus Pilot',
+    price: 'Custom',
+    note: 'Estimated pilot scope',
+    features: ['Up to 10 building floor plans', 'Admin command dashboard', 'Voice & mobile guidance view', 'Express API integration ready'],
+    cta: 'Request Pilot',
+    to: '/#contact',
+    featured: true,
+  },
+  {
+    name: 'Enterprise Safety',
+    price: 'Custom',
+    note: 'Future production tier',
+    features: ['Multi-site building registry', 'Real sensor & CCTV integration roadmap', 'Role-based responder portals', 'Dedicated onboarding support'],
+    cta: 'Contact Team',
+    to: '/#contact',
+    featured: false,
+  },
+];
+
+const SHORT_FLOOR_CODES: Array<{ label: string; code: FloorCode }> = [
+  { label: '3F', code: '3F' },
+  { label: '2F', code: '2F' },
+  { label: '1F', code: '1F' },
+  { label: 'GF', code: 'G' },
+  { label: 'B1', code: 'B1' },
+];
 
 export function HomePage() {
   const {
     building,
     activeFloor,
     setActiveFloor,
-    visibleFloors,
     hazards,
     activeHazards,
     routes,
@@ -87,8 +183,6 @@ export function HomePage() {
     selectedRouteId,
     setSelectedRouteId,
     startNodeId,
-    inspectedNodeId,
-    setInspectedNodeId,
     setWatchDemoOpen,
   } = useEvacu();
 
@@ -97,7 +191,6 @@ export function HomePage() {
 
   const primaryFire = activeHazards.find((h) => h.type === 'fire') ?? activeHazards[0];
 
-  // Build concise 5-step evacuation timeline matching the right white card in screenshot
   const timelineSteps = (() => {
     const instr = recommendedRoute?.instructions ?? [];
     if (instr.length >= 2) {
@@ -106,7 +199,6 @@ export function HomePage() {
           icon: MapPin,
           title: 'Current Location',
           sub: `${recommendedRoute?.nodes[0]?.shortLabel ?? 'Room 2A'} (${recommendedRoute?.nodes[0]?.floorCode ?? '2F'})`,
-          dot: 'text-emerald-600 bg-emerald-100',
         },
         ...instr.slice(1, 4).map((st) => ({
           icon:
@@ -120,27 +212,22 @@ export function HomePage() {
               ? 'Take Stairs (Down)'
               : st.action === 'stairs_up'
                 ? 'Take Stairs (Up)'
-                : st.title.replace(/^Move straight to /, 'Go to ').replace(/^Turn (left|right) toward /, 'Turn $1 · '),
-          sub:
-            st.distanceMeters > 0
-              ? `${st.distanceMeters} meters · ${st.floorCode}`
-              : `to ${st.floorCode}`,
-          dot: 'text-emerald-600 bg-emerald-100',
+                : st.title.replace(/^Move straight to /, 'Go to '),
+          sub: st.distanceMeters > 0 ? `${st.distanceMeters} meters` : `to ${st.floorCode}`,
         })),
         {
           icon: ShieldCheck,
           title: 'Reach Safe Exit',
           sub: recommendedRoute?.exitNode?.name ?? 'Main Exit (Ground Floor)',
-          dot: 'text-emerald-700 bg-emerald-100',
         },
       ];
     }
     return [
-      { icon: MapPin, title: 'Current Location', sub: 'Conference Room 2A (2F)', dot: 'text-emerald-600 bg-emerald-100' },
-      { icon: ArrowUp, title: 'Go to Corridor', sub: '8 meters', dot: 'text-emerald-600 bg-emerald-100' },
-      { icon: Footprints, title: 'Take Stairs (Down)', sub: 'to 1st Floor', dot: 'text-emerald-600 bg-emerald-100' },
-      { icon: ArrowUp, title: 'Follow Exit Signs', sub: '18 meters', dot: 'text-emerald-600 bg-emerald-100' },
-      { icon: ShieldCheck, title: 'Reach Safe Exit', sub: 'Main Exit (Ground Floor)', dot: 'text-emerald-700 bg-emerald-100' },
+      { icon: MapPin, title: 'Current Location', sub: 'Conference Room 2A (2F)' },
+      { icon: ArrowUp, title: 'Go to Corridor', sub: '8 meters' },
+      { icon: Footprints, title: 'Take Stairs (Down)', sub: 'to 1st Floor' },
+      { icon: ArrowUp, title: 'Follow Exit Signs', sub: '18 meters' },
+      { icon: ShieldCheck, title: 'Reach Safe Exit', sub: 'Main Exit (Ground Floor)' },
     ];
   })();
 
@@ -153,61 +240,48 @@ export function HomePage() {
   return (
     <div className="min-h-screen bg-[#f4f7fb] dark:bg-[#050911]">
       {/* ================================================================= */}
-      {/* FULL-BLEED CINEMATIC HERO — Exact Layout of Attached Screenshot   */}
+      {/* 1. HERO SECTION — Architectural Cutaway Visual + Crisp Overlays   */}
+      {/*    (No live Three.js canvas on homepage!)                         */}
       {/* ================================================================= */}
-      <section className="relative overflow-hidden bg-[#060c16] text-white">
-        {/* Live Full-Bleed 3D Multi-Floor Building Canvas */}
-        <div className="absolute inset-0">
-          <BuildingScene3D
-            building={building}
-            activeFloor={activeFloor}
-            visibleFloors={visibleFloors}
-            hazards={hazards}
-            routes={routes}
-            displayedRoute={displayedRoute}
-            startNodeId={startNodeId}
-            inspectedNodeId={inspectedNodeId}
-            onSelectNode={(n) => {
-              setInspectedNodeId(n.id);
-              setActiveFloor(n.floorCode);
-            }}
-            heightClassName="h-full min-h-[600px]"
-            cameraPreset="iso"
-            forceDark
-          />
-        </div>
+      <section className="relative overflow-hidden bg-[#050a14] text-white">
+        {/* Hero Architectural Background Illustration */}
+        <img
+          src="/assets/hero-building.jpg"
+          alt="Architectural cutaway visualization of a multi-floor building with fire alert and glowing emerald evacuation route"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
 
-        {/* Soft directional vignettes so left typography and right cards stay razor-sharp */}
+        {/* Directional dark vignettes for crisp text legibility */}
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050a14]/95 via-[#050a14]/55 to-[#050a14]/20"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050a14]/95 via-[#050a14]/55 to-[#050a14]/25"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#050a14]/85 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#050a14]/90 to-transparent"
           aria-hidden="true"
         />
 
-        {/* Hero Foreground Grid */}
-        <div className="relative z-10 mx-auto grid min-h-[590px] max-w-[1440px] grid-cols-1 items-center gap-6 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-8">
-          {/* LEFT: Eyebrow + 3-line Headline + Sub + Buttons + 4-Metric Bar */}
+        {/* Foreground Content Grid */}
+        <div className="relative z-10 mx-auto grid min-h-[590px] max-w-[1440px] grid-cols-1 items-center gap-6 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-9">
+          {/* LEFT: Badge + Headline + Copy + CTAs + 4 Feature Metrics */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="pointer-events-auto lg:col-span-5"
+            transition={{ duration: 0.45 }}
+            className="lg:col-span-5"
           >
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0a1322]/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-200 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0a1322]/85 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-100 backdrop-blur-md">
                 <Flame className="h-3.5 w-3.5 text-orange-400" />
                 AI-Powered Fire Evacuation System
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-950/70 px-2.5 py-1 text-[11px] font-semibold text-brand-emerald backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-950/75 px-2.5 py-1 text-[11px] font-semibold text-brand-emerald backdrop-blur-md">
                 <span className="h-2 w-2 rounded-full bg-brand-emerald animate-pulse" />
-                Live
+                Live Sim
               </span>
             </div>
 
-            <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl xl:text-[3.5rem]">
+            <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl xl:text-[3.55rem]">
               Smart Evacuation.
               <span className="block">Safer People.</span>
               <span className="block text-brand-emerald">Smarter Buildings.</span>
@@ -218,11 +292,11 @@ export function HomePage() {
               you through the safest and fastest evacuation route.
             </p>
 
-            {/* Buttons */}
+            {/* Primary CTA Buttons */}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 to="/demo"
-                className="btn-emerald px-6 py-3 text-sm shadow-emerald-glow"
+                className="btn-emerald px-6 py-3 text-sm font-bold shadow-emerald-glow"
               >
                 <span>Explore 3D Demo</span>
                 <ArrowRight className="h-4 w-4" />
@@ -230,7 +304,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setWatchDemoOpen(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-[#0b1322]/60 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/15"
+                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-[#0b1322]/65 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/15"
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full border border-white/50">
                   <Play className="h-2.5 w-2.5 fill-white" />
@@ -239,12 +313,12 @@ export function HomePage() {
               </button>
             </div>
 
-            {/* Translucent Dark 4-Stat Strip */}
-            <div className="mt-8 grid max-w-xl grid-cols-2 gap-4 rounded-2xl border border-white/15 bg-[#0a1322]/75 px-4 py-3.5 backdrop-blur-xl sm:grid-cols-4">
+            {/* Four Small Feature Statistics */}
+            <div className="mt-8 grid max-w-xl grid-cols-2 gap-4 rounded-2xl border border-white/15 bg-[#0a1322]/78 px-4 py-3.5 backdrop-blur-xl sm:grid-cols-4">
               <div className="flex items-center gap-2.5">
                 <Shield className="h-6 w-6 shrink-0 text-brand-emerald" />
                 <div className="leading-tight">
-                  <div className="font-mono text-sm font-extrabold text-white">99.8%</div>
+                  <div className="font-mono text-sm font-extrabold text-white">99.8%*</div>
                   <div className="text-[10.5px] text-slate-300">Route Accuracy</div>
                 </div>
               </div>
@@ -256,7 +330,7 @@ export function HomePage() {
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
-                <Layers className="h-6 w-6 shrink-0 text-sky-300" />
+                <Layers className="h-6 w-6 shrink-0 text-cyan-300" />
                 <div className="leading-tight">
                   <div className="text-xs font-extrabold text-white">Multi-Floor</div>
                   <div className="text-[10.5px] text-slate-300">3D Navigation</div>
@@ -270,13 +344,15 @@ export function HomePage() {
                 </div>
               </div>
             </div>
+            <p className="mt-2 text-[10px] text-slate-400/90">
+              *Illustrative prototype metric using simulated data — not a certified life-safety claim.
+            </p>
           </motion.div>
 
-          {/* CENTER: Full-Name Floor Selector + Floating Fire Detected Callout */}
-          <div className="pointer-events-none relative flex min-h-[260px] flex-col items-start justify-center lg:col-span-4 lg:min-h-[470px]">
-            {/* Vertical full-name floor list matching screenshot */}
+          {/* CENTER: Floor Selector Overlay + Fire Detected Notification */}
+          <div className="relative flex min-h-[220px] flex-col items-start justify-center lg:col-span-4 lg:min-h-[470px]">
             <div
-              className="pointer-events-auto rounded-2xl border border-white/15 bg-[#0a1322]/75 p-1.5 backdrop-blur-xl shadow-glass"
+              className="rounded-2xl border border-white/15 bg-[#0a1322]/78 p-1.5 backdrop-blur-xl shadow-glass"
               role="tablist"
               aria-label="Floor selector"
             >
@@ -305,9 +381,9 @@ export function HomePage() {
               })}
             </div>
 
-            {/* Floating Fire Detected Callout over 3D building */}
+            {/* Floating Fire Detected Callout */}
             {primaryFire && (
-              <div className="pointer-events-auto mt-4 self-end rounded-2xl border border-red-400/55 bg-[#2a0f12]/80 px-3.5 py-2.5 text-white shadow-fire-glow backdrop-blur-xl lg:absolute lg:right-0 lg:top-16 lg:mt-0">
+              <div className="mt-4 self-end rounded-2xl border border-red-400/60 bg-[#2a0f12]/85 px-3.5 py-2.5 text-white shadow-fire-glow backdrop-blur-xl lg:absolute lg:right-0 lg:top-16 lg:mt-0">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-500/25 text-red-400">
                     <Flame className="h-4 w-4" />
@@ -325,15 +401,15 @@ export function HomePage() {
             )}
           </div>
 
-          {/* RIGHT: Stacked White Cards (Live Alerts + Evacuation Route) */}
+          {/* RIGHT: Stacked Live Alerts + Evacuation Route Glass Cards */}
           <motion.div
-            initial={{ opacity: 0, x: 18 }}
+            initial={{ opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.55, delay: 0.08 }}
-            className="pointer-events-auto flex flex-col gap-3.5 lg:col-span-3"
+            transition={{ duration: 0.5, delay: 0.08 }}
+            className="flex flex-col gap-3.5 lg:col-span-3"
           >
-            {/* WHITE CARD 1: Live Alerts */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#0d1626]/92 dark:text-white">
+            {/* Live Alerts Card */}
+            <div className="rounded-2xl border border-slate-200/85 bg-white/95 p-4 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#0d1626]/92 dark:text-white">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h2 className="font-display text-sm font-extrabold">Live Alerts</h2>
@@ -360,11 +436,8 @@ export function HomePage() {
                     const isFire = h.type === 'fire';
                     const isSmoke = h.type === 'smoke';
                     return (
-                      <div
-                        key={h.id}
-                        className="flex items-start justify-between gap-2 text-xs"
-                      >
-                        <div className="flex items-start gap-2.5 min-w-0">
+                      <div key={h.id} className="flex items-start justify-between gap-2 text-xs">
+                        <div className="flex min-w-0 items-start gap-2.5">
                           <span
                             className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                               isFire
@@ -388,9 +461,7 @@ export function HomePage() {
                                 ? 'Fire Detected'
                                 : isSmoke
                                   ? 'High Smoke Level'
-                                  : h.type === 'blocked_staircase'
-                                    ? 'Staircase Blocked'
-                                    : 'Hazard Active'}
+                                  : 'Staircase Blocked'}
                             </div>
                             <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                               {h.floorCode} · {h.nodeName}
@@ -407,8 +478,8 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* WHITE CARD 2: Evacuation Route */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#0d1626]/92 dark:text-white">
+            {/* Evacuation Route Card */}
+            <div className="rounded-2xl border border-slate-200/85 bg-white/95 p-4 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#0d1626]/92 dark:text-white">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Footprints className="h-4 w-4 text-brand-emeraldDark dark:text-brand-emerald" />
@@ -428,9 +499,7 @@ export function HomePage() {
                   const Icon = st.icon;
                   return (
                     <div key={`${st.title}-${idx}`} className="relative flex items-start gap-2.5">
-                      <span
-                        className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${st.dot} dark:bg-emerald-500/20 dark:text-brand-emerald`}
-                      >
+                      <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-brand-emerald">
                         <Icon className="h-3.5 w-3.5" />
                       </span>
                       <div className="min-w-0 leading-tight">
@@ -467,15 +536,10 @@ export function HomePage() {
             </div>
           </motion.div>
         </div>
-
-        {/* Tiny subtle interaction caption */}
-        <div className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 rounded-full border border-white/10 bg-black/40 px-3 py-0.5 text-[10px] text-slate-300 backdrop-blur-md lg:block">
-          Interactive 3D Model — drag to orbit, scroll to zoom, click floors or rooms · Simulated sensor data
-        </div>
       </section>
 
       {/* ================================================================= */}
-      {/* 6-FEATURE STRIP (Exact clean white horizontal row in screenshot!) */}
+      {/* 2. SIX HORIZONTALLY ARRANGED FEATURE HIGHLIGHTS                   */}
       {/* ================================================================= */}
       <section
         id="features"
@@ -506,13 +570,12 @@ export function HomePage() {
       </section>
 
       {/* ================================================================= */}
-      {/* EXACT 3-CARD BOTTOM SHOWCASE ROW                                  */}
-      {/* 1. 3D Building Overview | 2. Multiple Route Options | 3. Live Nav */}
+      {/* 3. THREE LARGE FEATURE CARDS IN ONE ROW                           */}
       {/* ================================================================= */}
-      <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {/* CARD 1: 3D Building Overview */}
-          <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0a121e]">
+          {/* CARD 1 — 3D Building Overview */}
+          <div className="flex flex-col rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-[#0a121e]">
             <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
               3D Building Overview
             </h3>
@@ -520,17 +583,23 @@ export function HomePage() {
               Explore floors, rooms and live fire conditions.
             </p>
 
-            <div className="relative mt-4 h-[230px] overflow-hidden rounded-2xl bg-[#07101c]">
+            <div className="relative mt-4 h-[240px] overflow-hidden rounded-2xl bg-[#07101c]">
               <img
                 src="/assets/overview-3d.jpg"
-                alt="Interactive 3D cutaway building with fire alert and glowing green evacuation route"
+                alt="3D building overview with fire indicator and glowing green evacuation route"
                 className="h-full w-full object-cover"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-              {/* Right vertical compact floor buttons (4F/3F/2F/1F/GF/B1) */}
-              <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 flex-col gap-1 rounded-xl border border-white/15 bg-black/60 p-1 backdrop-blur-md">
-                {SHORT_FLOOR_CODES.map((code) => {
+              {/* Fire location indicator badge */}
+              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-red-400/60 bg-red-950/85 px-2.5 py-1 text-[10.5px] font-bold text-red-100 backdrop-blur-md">
+                <Flame className="h-3 w-3 text-red-400" />
+                {primaryFire ? `Fire · ${primaryFire.floorCode}` : 'All Clear'}
+              </span>
+
+              {/* Right vertical compact floor selector */}
+              <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 flex-col gap-1 rounded-xl border border-white/15 bg-black/65 p-1 backdrop-blur-md">
+                {SHORT_FLOOR_CODES.map(({ label, code }) => {
                   const isActive = activeFloor === code;
                   return (
                     <button
@@ -543,24 +612,24 @@ export function HomePage() {
                           : 'text-white/85 hover:bg-white/15'
                       }`}
                     >
-                      {code === 'G' ? 'GF' : code}
+                      {label}
                     </button>
                   );
                 })}
               </div>
 
-              {/* Bottom-left View 3D Model pill */}
+              {/* View 3D Model Button */}
               <Link
                 to="/demo"
-                className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-brand-emerald hover:text-slate-950"
+                className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/70 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-brand-emerald hover:text-slate-950"
               >
                 View 3D Model <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
 
-          {/* CARD 2: Multiple Route Options */}
-          <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0a121e]">
+          {/* CARD 2 — Multiple Route Options */}
+          <div className="flex flex-col rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-[#0a121e]">
             <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
               Multiple Route Options
             </h3>
@@ -568,8 +637,7 @@ export function HomePage() {
               AI suggests the best route based on real-time conditions.
             </p>
 
-            <div className="mt-4 grid h-[230px] grid-cols-12 gap-3">
-              {/* Mini real interactive 2D route map */}
+            <div className="mt-4 grid h-[240px] grid-cols-12 gap-3">
               <div className="col-span-7 overflow-hidden rounded-2xl">
                 <FloorPlan2D
                   building={building}
@@ -579,11 +647,10 @@ export function HomePage() {
                   displayedRoute={displayedRoute}
                   showAllRoutes
                   startNodeId={startNodeId}
-                  heightClassName="h-[230px]"
+                  heightClassName="h-[240px]"
                 />
               </div>
 
-              {/* 4 Stacked Crisp Route Option Buttons */}
               <div className="col-span-5 flex flex-col justify-between gap-1.5">
                 {routes.slice(0, 4).map((r) => {
                   const isSel = (displayedRoute?.id ?? selectedRouteId) === r.id;
@@ -633,8 +700,8 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* CARD 3: Live Navigation View */}
-          <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0a121e]">
+          {/* CARD 3 — Live Navigation View */}
+          <div className="flex flex-col rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-[#0a121e]">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
@@ -653,48 +720,38 @@ export function HomePage() {
               </Link>
             </div>
 
-            <div className="relative mt-4 h-[230px] overflow-hidden rounded-2xl bg-[#07101c]">
+            <div className="relative mt-4 h-[240px] overflow-hidden rounded-2xl bg-[#07101c]">
               <img
                 src="/assets/corridor-nav.jpg"
-                alt="First-person corridor evacuation view with glowing green floor arrows and exit sign"
+                alt="Corridor with glowing green directional floor arrows pointing toward emergency exit"
                 className="h-full w-full object-cover"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/75 via-black/20 to-black/15" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/75 via-black/15 to-transparent" />
 
-              {/* Right floating dark instruction cards */}
-              <div className="absolute right-3 top-3 flex w-[170px] flex-col gap-2">
-                {(recommendedRoute?.instructions ?? []).slice(1, 4).map((step, i) => (
+              {/* Right instruction stack */}
+              <div className="absolute right-3 top-3 flex w-[172px] flex-col gap-2">
+                {[
+                  { icon: ArrowUp, title: 'Go Straight', sub: '12 meters' },
+                  { icon: CornerUpRight, title: 'Turn Right', sub: '8 meters' },
+                  { icon: Layers, title: 'Take Stairs Down', sub: 'to 1st Floor' },
+                ].map((item) => (
                   <div
-                    key={step.stepNumber}
-                    className="flex items-center gap-2 rounded-xl border border-white/15 bg-[#08121f]/80 px-2.5 py-1.5 text-white backdrop-blur-md"
+                    key={item.title}
+                    className="flex items-center gap-2 rounded-xl border border-white/15 bg-[#08121f]/82 px-2.5 py-1.5 text-white backdrop-blur-md"
                   >
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-emerald/20 text-brand-emerald">
-                      {i === 0 ? (
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      ) : i === 1 ? (
-                        <CornerUpRight className="h-3.5 w-3.5" />
-                      ) : (
-                        <Layers className="h-3.5 w-3.5" />
-                      )}
+                      <item.icon className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0 leading-tight">
-                      <div className="truncate text-[11px] font-bold">
-                        {step.action === 'stairs_down'
-                          ? 'Take Stairs Down'
-                          : step.action === 'right'
-                            ? 'Turn Right'
-                            : 'Go Straight'}
-                      </div>
-                      <div className="text-[10px] text-slate-300">
-                        {step.distanceMeters > 0 ? `${step.distanceMeters} meters` : `Floor ${step.floorCode}`}
-                      </div>
+                      <div className="truncate text-[11px] font-bold">{item.title}</div>
+                      <div className="text-[10px] text-slate-300">{item.sub}</div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Bottom 4-step glowing progress bar matching screenshot */}
-              <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between text-[9.5px] font-semibold text-white/90">
+              {/* Navigation progress indicator */}
+              <div className="absolute inset-x-3 bottom-2.5 flex items-center justify-between text-[9.5px] font-semibold text-white/95">
                 {['Fire Detected', 'Route Calculated', 'Navigating', 'Reach Exit'].map(
                   (label, idx) => (
                     <div key={label} className="flex flex-1 flex-col items-center gap-1">
@@ -738,27 +795,206 @@ export function HomePage() {
       </section>
 
       {/* ================================================================= */}
-      {/* ABOUT & CONTACT (Preserved so every navbar link scrolls smoothly) */}
+      {/* 4. HOW IT WORKS — 4 Illustrated Steps (Ref 1 / Ref 3 Style)       */}
+      {/* ================================================================= */}
+      <section
+        id="how-it-works"
+        className="border-y border-slate-200/80 bg-white py-14 dark:border-white/10 dark:bg-[#070d18]"
+      >
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-3">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-brand-emerald">
+                How It Works
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-extrabold leading-tight text-slate-900 dark:text-white">
+                From Detection to{' '}
+                <span className="text-brand-emeraldDark dark:text-brand-emerald">Safe Exit</span>
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                EvacuAI continuously monitors building conditions, processes live or simulated
+                hazard data, and guides occupants to the safest available exit.
+              </p>
+              <Link
+                to="/demo"
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-emeraldDark hover:underline dark:text-brand-emerald"
+              >
+                Try Interactive 3D Demo <ChevronRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-9 xl:grid-cols-4">
+              {HOW_IT_WORKS_STEPS.map((item) => (
+                <div
+                  key={item.step}
+                  className="group overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50 p-3 transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-[#0b1322]"
+                >
+                  <div className="relative h-36 overflow-hidden rounded-xl bg-slate-900">
+                    <img
+                      src={item.img}
+                      alt={item.alt}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <span
+                      className={`absolute left-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg text-xs font-extrabold shadow ${item.badge}`}
+                    >
+                      {item.step}
+                    </span>
+                  </div>
+                  <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 5. SOLUTIONS & PRICING (Clean anchors for every navbar link)      */}
+      {/* ================================================================= */}
+      <section
+        id="solutions"
+        className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8"
+      >
+        <div className="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emeraldDark dark:text-brand-emerald">
+              Solutions
+            </p>
+            <h2 className="mt-1 font-display text-3xl font-extrabold text-slate-900 dark:text-white">
+              Designed for Complex Multi-Floor Spaces
+            </h2>
+          </div>
+          <Link
+            to="/buildings"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-emeraldDark hover:underline dark:text-brand-emerald"
+          >
+            View Registered Buildings <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {SOLUTIONS.map((s) => (
+            <div
+              key={s.title}
+              className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition hover:border-brand-emerald/60 dark:border-white/10 dark:bg-[#0a121e]"
+            >
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-brand-emerald">
+                <s.icon className="h-5 w-5" />
+              </span>
+              <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">{s.title}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {s.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id="pricing"
+        className="border-y border-slate-200/80 bg-white py-14 dark:border-white/10 dark:bg-[#070d18]"
+      >
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emeraldDark dark:text-brand-emerald">
+              Pricing
+            </p>
+            <h2 className="mt-1 font-display text-3xl font-extrabold text-slate-900 dark:text-white">
+              Flexible Deployment Plans
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+              Prototype plans shown for product preview — not a commercial billing offer.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {PRICING_TIERS.map((tier) => (
+              <div
+                key={tier.name}
+                className={`flex flex-col justify-between rounded-3xl border p-6 ${
+                  tier.featured
+                    ? 'border-brand-emerald bg-[#071612] text-white shadow-emerald-glow'
+                    : 'border-slate-200 bg-slate-50 text-slate-900 dark:border-white/10 dark:bg-[#0b1322] dark:text-white'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-lg font-bold">{tier.name}</h3>
+                    {tier.featured && (
+                      <span className="rounded-full bg-brand-emerald px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-950">
+                        Recommended
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-3 font-display text-3xl font-extrabold">{tier.price}</div>
+                  <p className={`text-xs ${tier.featured ? 'text-emerald-200/80' : 'text-slate-500 dark:text-slate-400'}`}>
+                    {tier.note}
+                  </p>
+                  <ul className="mt-4 space-y-2 text-xs">
+                    {tier.features.map((feat) => (
+                      <li key={feat} className="flex items-center gap-2">
+                        <Check className="h-4 w-4 shrink-0 text-brand-emerald" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {tier.to.startsWith('/#') ? (
+                  <a
+                    href={tier.to}
+                    className={`mt-6 inline-flex items-center justify-center rounded-full px-5 py-2.5 text-xs font-bold transition ${
+                      tier.featured
+                        ? 'bg-brand-emerald text-slate-950 hover:bg-brand-emeraldGlow'
+                        : 'border border-slate-300 bg-white text-slate-900 hover:border-brand-emerald dark:border-white/20 dark:bg-white/5 dark:text-white'
+                    }`}
+                  >
+                    {tier.cta}
+                  </a>
+                ) : (
+                  <Link
+                    to={tier.to}
+                    className={`mt-6 inline-flex items-center justify-center rounded-full px-5 py-2.5 text-xs font-bold transition ${
+                      tier.featured
+                        ? 'bg-brand-emerald text-slate-950 hover:bg-brand-emeraldGlow'
+                        : 'border border-slate-300 bg-white text-slate-900 hover:border-brand-emerald dark:border-white/20 dark:bg-white/5 dark:text-white'
+                    }`}
+                  >
+                    {tier.cta}
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 6. ABOUT & CONTACT                                                */}
       {/* ================================================================= */}
       <section
         id="about"
-        className="mx-auto max-w-[1440px] px-4 pb-16 pt-6 sm:px-6 lg:px-8"
+        className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8"
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-3xl border border-slate-200/90 bg-white p-7 shadow-sm lg:col-span-6 dark:border-white/10 dark:bg-[#0a121e]">
             <span className="badge-live">About EvacuAI</span>
             <h2 className="mt-3 font-display text-2xl font-extrabold text-slate-900 dark:text-white">
-              Intelligent Multi-Floor Evacuation Research Platform
+              Human-First Emergency Evacuation Platform
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              EvacuAI combines a structured 6-level building graph, deterministic A* and Dijkstra
-              hazard-aware routing, real-time 3D visualization, and voice-guided navigation so
-              occupants avoid confirmed fire and smoke zones instead of blindly following static
-              exit signs.
+              EvacuAI separates marketing storytelling from the live emergency workspace: this
+              homepage introduces the platform cleanly, while our dedicated{' '}
+              <strong>Interactive 3D Building Demo</strong> runs full Three.js visualization, room
+              inspection, fire/smoke simulation, and A*/Dijkstra routing.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link to="/demo" className="btn-emerald px-5 py-2.5 text-xs">
-                Launch 3D Explorer
+                Launch 3D Demo <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link to="/dashboard" className="btn-ghost-dark px-5 py-2.5 text-xs">
                 Command Dashboard
