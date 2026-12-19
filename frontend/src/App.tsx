@@ -10,6 +10,7 @@ import { LiveNavigationPage } from './pages/LiveNavigationPage';
 import { RoutesPage } from './pages/RoutesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { BuildingsPage } from './pages/BuildingsPage';
+import { OwnerPortalPage } from './pages/OwnerPortalPage';
 
 export function App() {
   return (
@@ -26,6 +27,7 @@ export function App() {
                 <Route path="/routes" element={<RoutesPage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/buildings" element={<BuildingsPage />} />
+                <Route path="/owner" element={<OwnerPortalPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>

@@ -56,7 +56,12 @@ export function Footer() {
             <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <Link to="/buildings" className="hover:text-brand-emeraldDark dark:hover:text-brand-emerald">
-                  Buildings Directory
+                  Public Building Search
+                </Link>
+              </li>
+              <li>
+                <Link to="/owner" className="hover:text-brand-emeraldDark dark:hover:text-brand-emerald">
+                  Owner Registration Portal
                 </Link>
               </li>
               <li>

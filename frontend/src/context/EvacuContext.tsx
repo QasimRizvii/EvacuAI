@@ -17,6 +17,7 @@ import {
   isEmergencyActive,
 } from '../services/routingEngine';
 import { checkBackendHealth, syncHazardToBackend } from '../services/apiClient';
+import { subscribeRealtime } from '../services/platformClient';
 import type {
   BackendStatus,
   BuildingDefinition,
@@ -167,6 +168,23 @@ export function EvacuProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshBackendStatus();
   }, [refreshBackendStatus]);
+
+  // Subscribe to real-time SSE updates when backend API is online
+  useEffect(() => {
+    if (!backendStatus.connected) return;
+    const unsubscribe = subscribeRealtime((eventType, payload) => {
+      setHistoryLog((prev) => [
+        makeLog(
+          eventType === 'hazard_update' ? 'warning' : 'info',
+          'Real-Time SSE',
+          `Live update (${eventType}): ${String(payload.name || payload.status || payload.action || 'state refreshed')}`,
+          false
+        ),
+        ...prev,
+      ]);
+    });
+    return unsubscribe;
+  }, [backendStatus.connected]);
 
   const getNodeById = useCallback(
     (id: string) => building.nodes.find((n) => n.id === id),
