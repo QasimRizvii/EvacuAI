@@ -1,0 +1,42 @@
+# EvacuAI Local Development Stack (Reference Configuration)
+# Note: Build contexts expect Dockerfiles when deploying containerized builds.
+# For fast local dev on Windows, run:
+#   npm run dev:backend   (port 5000)
+#   npm run dev:frontend  (port 3000)
+services:
+  backend:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm start"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend:/app
+      - ./storage:/storage
+    environment:
+      - PORT=5000
+      - NODE_ENV=development
+      - CLIENT_URL=http://localhost:3000
+      - AI_SERVICE_URL=http://ai-service:8000
+      - USE_AI_SERVICE=true
+      - USE_LOCAL_FALLBACK=true
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 3000"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+    depends_on:
+      - backend
+
+  ai-service:
+    image: python:3.11-slim
+    working_dir: /app
+    command: sh -c "pip install -r requirements.txt && uvicorn api.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ai-service:/app

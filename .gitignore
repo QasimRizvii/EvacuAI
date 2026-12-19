@@ -93,6 +93,9 @@ runs/
 **/runs/
 experiments/
 **/experiments/
+!ai-service/experiments/
+!ai-service/experiments/legacy_scripts/
+!ai-service/experiments/legacy_scripts/**
 weights/
 **/weights/
 wandb/
