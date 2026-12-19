@@ -12,6 +12,7 @@ import {
   Plus,
   Save,
   ShieldCheck,
+  Sparkles,
   Trash2,
   UploadCloud,
   UserCheck,
@@ -38,6 +39,10 @@ import {
   verifyAndUpdateBuilding,
 } from '../services/platformClient';
 import { GeneratedBuilding3D } from '../components/three/GeneratedBuilding3D';
+import {
+  analyzeUploadedFloorplanImage,
+  buildSampleArchitecturalFloor,
+} from '../services/floorplanAnalyzer';
 
 const STATUS_BADGE: Record<string, string> = {
   draft: 'bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300',
@@ -86,6 +91,11 @@ export function OwnerPortalPage() {
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [scaleInput, setScaleInput] = useState(20);
   const [newElemType, setNewElemType] = useState<ElementType>('exit');
+  const [underlayUrl, setUnderlayUrl] = useState<string | null>('/assets/sample-floorplan.jpg');
+  const [showUnderlay, setShowUnderlay] = useState(true);
+  const [underlayOpacity, setUnderlayOpacity] = useState(0.45);
+  const [planWidthM, setPlanWidthM] = useState(22);
+  const [planDepthM, setPlanDepthM] = useState(20);
 
   const [bForm, setBForm] = useState({
     name: '',
@@ -204,11 +214,98 @@ export function OwnerPortalPage() {
     }
   };
 
+  const handleLoadSampleDemo = async () => {
+    if (!selectedBuilding || !activeFloor) return;
+    setErrorMsg(null);
+    const demo = buildSampleArchitecturalFloor(activeFloor.id);
+    setUnderlayUrl(demo.underlayDataUrl);
+    setPlanWidthM(demo.widthMeters);
+    setPlanDepthM(demo.depthMeters);
+    setShowUnderlay(true);
+    setBuildings((prev) =>
+      prev.map((b) =>
+        b.id !== selectedBuilding.id
+          ? b
+          : {
+              ...b,
+              floors: b.floors.map((f) =>
+                f.id !== activeFloor.id
+                  ? f
+                  : {
+                      ...f,
+                      recognitionEngine: demo.engine,
+                      processingStatus: 'awaiting_verification',
+                      elements: demo.elements,
+                    }
+              ),
+            }
+      )
+    );
+    setSelectedElementId(null);
+    setTab('editor');
+    setStatusMsg(`Loaded furnished architectural 3D demo: ${demo.summary}`);
+    void saveFloorElements(selectedBuilding.id, activeFloor.id, {
+      elements: demo.elements,
+      pixelsPerMeter: scaleInput,
+      scaleConfirmed: false,
+    }).catch(() => {});
+  };
+
   const handleUploadFloorplan = async (file: File | null) => {
     if (!file || !selectedBuilding || !activeFloor) return;
     setErrorMsg(null);
-    setStatusMsg(`Uploading and analyzing "${file.name}"...`);
+    setStatusMsg(`Analyzing "${file.name}" and extracting walls, rooms & exits...`);
     try {
+      const isImage = /\.(png|jpe?g|webp)$/i.test(file.name);
+      if (isImage) {
+        const cv = await analyzeUploadedFloorplanImage(file, activeFloor.id, planWidthM);
+        setUnderlayUrl(cv.underlayDataUrl);
+        setPlanWidthM(cv.widthMeters);
+        setPlanDepthM(cv.depthMeters);
+        setShowUnderlay(true);
+        setBuildings((prev) =>
+          prev.map((b) =>
+            b.id !== selectedBuilding.id
+              ? b
+              : {
+                  ...b,
+                  status: 'awaiting_verification',
+                  floors: b.floors.map((f) =>
+                    f.id !== activeFloor.id
+                      ? f
+                      : {
+                          ...f,
+                          recognitionEngine: cv.engine,
+                          processingStatus: 'awaiting_verification',
+                          elements: cv.elements,
+                        }
+                  ),
+                }
+          )
+        );
+        // Persist original upload + extracted geometry to backend when reachable
+        const dataBase64 = file.size <= 10 * 1024 * 1024 ? await fileToBase64(file) : '';
+        void uploadFloorplanFile(selectedBuilding.id, activeFloor.id, {
+          fileName: file.name,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          dataBase64,
+          pixelsPerMeter: scaleInput,
+        })
+          .then(() =>
+            saveFloorElements(selectedBuilding.id, activeFloor.id, {
+              elements: cv.elements,
+              pixelsPerMeter: scaleInput,
+              scaleConfirmed: false,
+            })
+          )
+          .then(() => fetchAuditLogs(60).then(setAuditLogs))
+          .catch(() => {});
+        setStatusMsg(cv.summary);
+        return;
+      }
+
+      // Non-image CAD/PDF path (PDF/DXF/IFC -> backend validation & storage)
       const dataBase64 = file.size <= 10 * 1024 * 1024 ? await fileToBase64(file) : '';
       const res = await uploadFloorplanFile(selectedBuilding.id, activeFloor.id, {
         fileName: file.name,
@@ -221,7 +318,7 @@ export function OwnerPortalPage() {
         prev.map((b) => (b.id === res.building.id ? res.building : b))
       );
       setStatusMsg(
-        `Processed "${file.name}" via ${res.floor.recognitionEngine} (${res.floor.elements.length} editable elements). Please verify scale & exits.`
+        `Uploaded "${file.name}" (${res.floor.recognitionEngine}). CAD/PDF geometry awaits Python AI/DXF parser.`
       );
       void fetchAuditLogs(60).then(setAuditLogs).catch(() => {});
     } catch (err) {
@@ -676,6 +773,13 @@ export function OwnerPortalPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => void handleLoadSampleDemo()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/50 bg-cyan-500/10 px-3 py-2 font-semibold text-cyan-700 hover:bg-cyan-500/20 dark:text-cyan-300"
+              >
+                <Sparkles className="h-3.5 w-3.5" /> Try Demo Floor Plan
+              </button>
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-brand-emerald/60 bg-emerald-500/10 px-3 py-2 font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-brand-emerald">
                 <FileUp className="h-3.5 w-3.5" />
                 Upload Floor Plan
@@ -720,6 +824,17 @@ export function OwnerPortalPage() {
                   className="h-[340px] w-full rounded-xl border border-slate-800 bg-[#070d18]"
                 >
                   <rect x="-15" y="-10" width="30" height="20" fill="#0d1729" stroke="#334155" strokeWidth="0.15" />
+                  {showUnderlay && underlayUrl && (
+                    <image
+                      href={underlayUrl}
+                      x={-planWidthM / 2}
+                      y={-planDepthM / 2}
+                      width={planWidthM}
+                      height={planDepthM}
+                      opacity={underlayOpacity}
+                      preserveAspectRatio="none"
+                    />
+                  )}
                   {activeFloor.elements.map((el) => {
                     const isSel = selectedElementId === el.id;
                     if (el.type === 'wall') {
@@ -821,11 +936,22 @@ export function OwnerPortalPage() {
               <div className="rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-4 dark:border-white/10 dark:bg-[#0a121e]">
                 <div className="mb-2 flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-900 dark:text-white">
-                    Live Parametric 3D Model
+                    Live Furnished 3D Model
                   </span>
-                  <span className="text-[11px] text-slate-500">
-                    {activeFloor.elements.length} objects
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1 text-[10.5px] text-slate-500">
+                      <input
+                        type="checkbox"
+                        checked={showUnderlay}
+                        onChange={(e) => setShowUnderlay(e.target.checked)}
+                        className="accent-[#00e6a0]"
+                      />
+                      Underlay
+                    </label>
+                    <span className="text-[11px] text-slate-500">
+                      {activeFloor.elements.length} obj
+                    </span>
+                  </div>
                 </div>
                 <GeneratedBuilding3D
                   floors={selectedBuilding.floors}
@@ -833,10 +959,29 @@ export function OwnerPortalPage() {
                   selectedElementId={selectedElementId}
                   onSelectElement={(el) => setSelectedElementId(el.id)}
                   showAllFloors={showAll3DFloors}
+                  underlayUrl={underlayUrl}
+                  showUnderlay={showUnderlay}
+                  underlayOpacity={underlayOpacity}
+                  widthMeters={planWidthM}
+                  depthMeters={planDepthM}
                   heightClassName="h-[340px]"
                 />
-                <p className="mt-2 text-[11px] text-slate-500">
-                  Generated from actual editable wall, room, door, window, stair, exit, extinguisher, and alarm coordinates.
+                {showUnderlay && underlayUrl && (
+                  <div className="mt-2 flex items-center gap-2 text-[10.5px] text-slate-500">
+                    <span>Underlay Opacity</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={underlayOpacity}
+                      onChange={(e) => setUnderlayOpacity(Number(e.target.value))}
+                      className="flex-1 accent-[#00e6a0]"
+                    />
+                  </div>
+                )}
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Lit architectural cutaway with walls, furniture, windows, trees, exits, extinguishers &amp; alarms.
                 </p>
               </div>
 
@@ -1038,3 +1183,4 @@ export function OwnerPortalPage() {
     </div>
   );
 }
+

@@ -56,6 +56,9 @@ export interface ArchitecturalElement {
   thickness?: number;
   confidence: number;
   source: string;
+  /** Optional rich architectural metadata for realistic 3D generation */
+  roomType?: 'bedroom' | 'living' | 'corridor' | 'bathroom' | 'kitchen' | 'office' | 'patio' | 'closet';
+  floorColor?: string;
 }
 
 export interface FloorUploadMeta {
@@ -149,3 +152,4 @@ export interface AuditLogRecord {
   resourceId: string | null;
   details: Record<string, unknown>;
 }
+
