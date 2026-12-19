@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  AlertTriangle,
   ArrowRight,
   ArrowUp,
   Box,
@@ -13,21 +12,17 @@ import {
   Clock,
   CornerUpRight,
   Flame,
-  Footprints,
   GraduationCap,
   Hospital,
   Layers,
-  MapPin,
   Maximize2,
   Play,
   Route,
   Send,
   Shield,
-  ShieldCheck,
   ShoppingBag,
   Users,
   Volume2,
-  Wind,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -178,7 +173,6 @@ export function HomePage() {
     hazards,
     activeHazards,
     routes,
-    recommendedRoute,
     displayedRoute,
     selectedRouteId,
     setSelectedRouteId,
@@ -190,46 +184,6 @@ export function HomePage() {
   const [contactSubmitted, setContactSubmitted] = useState(false);
 
   const primaryFire = activeHazards.find((h) => h.type === 'fire') ?? activeHazards[0];
-
-  const timelineSteps = (() => {
-    const instr = recommendedRoute?.instructions ?? [];
-    if (instr.length >= 2) {
-      return [
-        {
-          icon: MapPin,
-          title: 'Current Location',
-          sub: `${recommendedRoute?.nodes[0]?.shortLabel ?? 'Room 2A'} (${recommendedRoute?.nodes[0]?.floorCode ?? '2F'})`,
-        },
-        ...instr.slice(1, 4).map((st) => ({
-          icon:
-            st.action === 'stairs_down' || st.action === 'stairs_up'
-              ? Footprints
-              : st.action === 'exit'
-                ? ShieldCheck
-                : ArrowUp,
-          title:
-            st.action === 'stairs_down'
-              ? 'Take Stairs (Down)'
-              : st.action === 'stairs_up'
-                ? 'Take Stairs (Up)'
-                : st.title.replace(/^Move straight to /, 'Go to '),
-          sub: st.distanceMeters > 0 ? `${st.distanceMeters} meters` : `to ${st.floorCode}`,
-        })),
-        {
-          icon: ShieldCheck,
-          title: 'Reach Safe Exit',
-          sub: recommendedRoute?.exitNode?.name ?? 'Main Exit (Ground Floor)',
-        },
-      ];
-    }
-    return [
-      { icon: MapPin, title: 'Current Location', sub: 'Conference Room 2A (2F)' },
-      { icon: ArrowUp, title: 'Go to Corridor', sub: '8 meters' },
-      { icon: Footprints, title: 'Take Stairs (Down)', sub: 'to 1st Floor' },
-      { icon: ArrowUp, title: 'Follow Exit Signs', sub: '18 meters' },
-      { icon: ShieldCheck, title: 'Reach Safe Exit', sub: 'Main Exit (Ground Floor)' },
-    ];
-  })();
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -251,24 +205,24 @@ export function HomePage() {
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
 
-        {/* Directional dark vignettes for crisp text legibility */}
+        {/* Directional dark vignette for crisp left typography while keeping building crystal clear */}
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050a14]/95 via-[#050a14]/55 to-[#050a14]/25"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050a14]/92 via-[#050a14]/40 to-transparent"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#050a14]/90 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050a14]/75 to-transparent"
           aria-hidden="true"
         />
 
-        {/* Foreground Content Grid */}
-        <div className="relative z-10 mx-auto grid min-h-[590px] max-w-[1440px] grid-cols-1 items-center gap-6 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-9">
+        {/* Foreground Content */}
+        <div className="relative z-10 mx-auto flex min-h-[590px] max-w-[1440px] items-center px-4 py-12 sm:px-6 lg:px-8">
           {/* LEFT: Badge + Headline + Copy + CTAs + 4 Feature Metrics */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
-            className="lg:col-span-5"
+            className="max-w-xl"
           >
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0a1322]/85 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-100 backdrop-blur-md">
@@ -347,193 +301,6 @@ export function HomePage() {
             <p className="mt-2 text-[10px] text-slate-400/90">
               *Illustrative prototype metric using simulated data — not a certified life-safety claim.
             </p>
-          </motion.div>
-
-          {/* CENTER: Floor Selector Overlay + Fire Detected Notification */}
-          <div className="relative flex min-h-[220px] flex-col items-start justify-center lg:col-span-4 lg:min-h-[470px]">
-            <div
-              className="rounded-2xl border border-white/15 bg-[#0a1322]/78 p-1.5 backdrop-blur-xl shadow-glass"
-              role="tablist"
-              aria-label="Floor selector"
-            >
-              {[...building.floors].reverse().map((f) => {
-                const isActive = f.code === activeFloor;
-                const hasFire = activeHazards.some(
-                  (h) => h.floorCode === f.code && h.type === 'fire'
-                );
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveFloor(f.code)}
-                    className={`flex w-28 items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
-                      isActive
-                        ? 'border border-brand-emerald bg-brand-emerald/25 text-brand-emerald shadow-emerald-glow'
-                        : 'border border-transparent text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    <span className="truncate">{f.name}</span>
-                    {hasFire && <span className="h-2 w-2 rounded-full bg-red-500" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Floating Fire Detected Callout */}
-            {primaryFire && (
-              <div className="mt-4 self-end rounded-2xl border border-red-400/60 bg-[#2a0f12]/85 px-3.5 py-2.5 text-white shadow-fire-glow backdrop-blur-xl lg:absolute lg:right-0 lg:top-16 lg:mt-0">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-500/25 text-red-400">
-                    <Flame className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <div className="text-xs font-bold text-red-100">
-                      {primaryFire.type === 'fire' ? 'Fire Detected' : 'Hazard Alert'}
-                    </div>
-                    <div className="text-[11px] text-red-200/90">
-                      {primaryFire.floorCode} - {primaryFire.nodeName}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT: Stacked Live Alerts + Evacuation Route Glass Cards */}
-          <motion.div
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.08 }}
-            className="flex flex-col gap-3.5 lg:col-span-3"
-          >
-            {/* Live Alerts Card */}
-            <div className="rounded-2xl border border-slate-200/85 bg-white/95 p-4 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#0d1626]/92 dark:text-white">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display text-sm font-extrabold">Live Alerts</h2>
-                  <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">
-                    {activeHazards.length}
-                  </span>
-                </div>
-                <Link
-                  to="/dashboard"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-brand-emeraldDark dark:text-slate-300"
-                >
-                  View All <ArrowRight className="h-3 w-3" />
-                </Link>
-              </div>
-
-              <div className="mt-3 space-y-2.5">
-                {activeHazards.length === 0 ? (
-                  <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-2.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                    <CheckCircle2 className="h-4 w-4" />
-                    All simulated zones clear
-                  </div>
-                ) : (
-                  activeHazards.slice(0, 3).map((h, i) => {
-                    const isFire = h.type === 'fire';
-                    const isSmoke = h.type === 'smoke';
-                    return (
-                      <div key={h.id} className="flex items-start justify-between gap-2 text-xs">
-                        <div className="flex min-w-0 items-start gap-2.5">
-                          <span
-                            className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                              isFire
-                                ? 'bg-red-100 text-red-500'
-                                : isSmoke
-                                  ? 'bg-slate-100 text-slate-600'
-                                  : 'bg-amber-100 text-amber-600'
-                            }`}
-                          >
-                            {isFire ? (
-                              <Flame className="h-3.5 w-3.5" />
-                            ) : isSmoke ? (
-                              <Wind className="h-3.5 w-3.5" />
-                            ) : (
-                              <AlertTriangle className="h-3.5 w-3.5" />
-                            )}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="truncate font-bold text-slate-900 dark:text-white">
-                              {isFire
-                                ? 'Fire Detected'
-                                : isSmoke
-                                  ? 'High Smoke Level'
-                                  : 'Staircase Blocked'}
-                            </div>
-                            <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                              {h.floorCode} · {h.nodeName}
-                            </div>
-                          </div>
-                        </div>
-                        <span className="shrink-0 text-[10px] text-slate-400">
-                          {i === 0 ? 'Now' : `${i + 1}m ago`}
-                        </span>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            {/* Evacuation Route Card */}
-            <div className="rounded-2xl border border-slate-200/85 bg-white/95 p-4 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#0d1626]/92 dark:text-white">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Footprints className="h-4 w-4 text-brand-emeraldDark dark:text-brand-emerald" />
-                  <h2 className="font-display text-sm font-extrabold">Evacuation Route</h2>
-                </div>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-brand-emerald">
-                  {recommendedRoute?.safetyStatus === 'safe' ? 'Safe Route' : 'Recalculated'}
-                </span>
-              </div>
-
-              <div className="relative mt-3 space-y-2.5 pl-1">
-                <span
-                  className="pointer-events-none absolute bottom-3 left-[17px] top-3 w-px bg-emerald-200 dark:bg-emerald-500/30"
-                  aria-hidden="true"
-                />
-                {timelineSteps.map((st, idx) => {
-                  const Icon = st.icon;
-                  return (
-                    <div key={`${st.title}-${idx}`} className="relative flex items-start gap-2.5">
-                      <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-brand-emerald">
-                        <Icon className="h-3.5 w-3.5" />
-                      </span>
-                      <div className="min-w-0 leading-tight">
-                        <div className="truncate text-xs font-bold text-slate-900 dark:text-white">
-                          {st.title}
-                        </div>
-                        <div className="truncate text-[10.5px] text-slate-500 dark:text-slate-400">
-                          {st.sub}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3 dark:border-white/10">
-                <div>
-                  <div className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
-                    Estimated Time
-                  </div>
-                  <div className="font-display text-base font-extrabold text-slate-950 dark:text-white">
-                    {recommendedRoute ? `${recommendedRoute.estimatedTimeSec} seconds` : '36 seconds'}
-                  </div>
-                </div>
-                <div className="border-l border-slate-200 pl-3 dark:border-white/10">
-                  <div className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
-                    Distance
-                  </div>
-                  <div className="font-display text-base font-extrabold text-slate-950 dark:text-white">
-                    {recommendedRoute ? `${recommendedRoute.distance} meters` : '42 meters'}
-                  </div>
-                </div>
-              </div>
-            </div>
           </motion.div>
         </div>
       </section>
